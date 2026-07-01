@@ -1,0 +1,59 @@
+# This algorithm is intended for use in bags and sets. It is considered a bag operation, and as such, is evaluated for bags.
+# T(1)                                                                           # T is time    ; longest chain of noncardinal work
+# W(n)                                                                           # W is work    ; scaling factor of how much steps need to be performed. n is the number of unique elements
+# B(n)                                                                           # B is breadth ; number of cores needed to saturate demand. n is the number of unique elements
+# S(1)                                                                           # S is space   ; amount of space needed to perform the operation
+
+(x)sorted_insert(y) =                                                            # we create a function that is allowed to mutate x, and is allowed to read
+    if is_list(x) or is_key(x)                                                   # if x is a list or a key
+    then                                                                         # then
+        (x)sort                                                                  # we sort x - this takes logarithmic time, and sorted_insert is generally not intended for unsorted containers (lists or keys)
+    else                                                                         # if it's not a key or a list (implicitly: if is_set(x) or is_bag(x))
+
+        include                                                                  # includes the following libraries into the calling program for the duration of the function
+            manual_thread                                                        # nondeterministic threading explicitly allowed and excepted inside a manual_thread block
+            orphan                                                               # allows us to orphan threads while they are working - this is usually nondeterministic unless you know what you're doing
+            nonblight                                                            # blight exception is made because the algorithm is technically deterministic for bags and sets, but not for keys or lists
+    
+        nonblight                                                                # we enter a legal exception to blighted code - this allows the algorithm to be solved during compilation if inputs are not blighted
+            manual_thread                                                        # manual threading is entered, only to spawn four threads - each thread is allowed to spawn subthreads automatically
+                thread[1] =                                                      # first thread is entered, taking highest priority if there are not enough cores to saturate threading demands
+                    if y < x[1]                                                  # if y is less than the first element of x
+                    then                                                         # we enter the `then` block
+                        (x)prepend(y)                                            # we prepend y to the very beginning of x - if x is a morphic, this can be done in T(1)
+    
+                thread[2] =                                                      # thread 2 - second in priority
+                    if y > x[-1]                                                 # if y is larger than the final element of x
+                    then                                                         # we enter the `then` block
+                        (x)append(y)                                             # we append y to the end of x, which can be done in constant time T(1)
+            
+                thread[3] =                                                      # enter thread 3 - third in priority
+                    i for unique_length(x)                                       # create a subthread for every unique_index of x - this demands B(unique_length(x)) subthreads
+                        if unique_index(x, i) = y                                # every thread has an index, we index x with that index, and ask if x[i] is equal to y
+                        then                                                     # if any thread can index x such that its element is equal to y, then...
+                            orphan                                               # we orphan all threads of our current subthread-depth, only accepting the first thread that found a matching result
+                            (x)unique_insert(y, i)                               # we insert y into x at unique_index i - this is T(1) for morphic sets and morphic bags
+    
+                thread[4] =                                                      # enter thread 3 - third in priority
+                    i for length(x) - 1                                          # create a subthread for every position between unique elements of x - this demands B(unique_length(x) - 1) subthreads
+                        if unique_index(x, i) < y and y < unique_index(x, i + 1) # every thread has an index, if y is greater than the current element but less than the next element
+                        then                                                     # then...
+                            orphan                                               # we orphan all threads of our current subthread-depth, only accepting the first thread that found a matching result
+                            (x)unique_insert(y, i + 1)                           # we insert y into x at unique_index i + 1 - this is T(1) for morphic sets and morphic bags
+
+# NOTE: this algorithm is deterministic only because:
+# * the input gets sorted if it isn't already
+# * inserting identical elements into a bag is the same regardless of order
+# * each question in the four main threads is mutually exclusive
+
+# we use the unique_index instead of the index because for bags, this can dramatically reduce our thread demand
+
+# for lists and keys, the worst case is T(n \\ c) logarithmic time. For sets and bags, worst case is T(c) constant time.
+
+
+
+
+        
+
+      
+        
