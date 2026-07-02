@@ -35,7 +35,7 @@
                             (x)unique_insert(y, i)                               # we insert y into x at unique_index i - this is T(1) for morphic sets and morphic bags
     
                 thread[4] =                                                      # enter thread 4 - fourth in priority
-                    i for length(x) - 1                                          # create a subthread for every position between unique elements of x - this demands B(unique_length(x) - 1) subthreads
+                    i for unique_length(x) - 1                                   # create a subthread for every position between unique elements of x - this demands B(unique_length(x) - 1) subthreads
                         if unique_index(x, i) < y and y < unique_index(x, i + 1) # every thread has an index, if y is greater than the current element but less than the next element
                         then                                                     # then...
                             orphan                                               # we orphan all threads of our current subthread-depth, only accepting the first thread that found a matching result
